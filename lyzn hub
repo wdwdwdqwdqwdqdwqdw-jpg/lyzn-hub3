@@ -1,0 +1,596 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "ff2-lyzn hub",
+    Icon = 0,
+    LoadingTitle = "lyzn hub",
+    LoadingSubtitle = "by lyzn hub",
+    ShowText = "Rayfield",
+    Theme = "Default",
+    ToggleUIKeybind = "K",
+    DisableRayfieldPrompts = false,
+    DisableBuildWarnings = false,
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = nil,
+        FileName = "lyzn hub free"
+    },
+    Discord = { Enabled = false },
+    KeySystem = false
+})
+local MainTab = Window:CreateTab("Main", 4483362458)
+local Section = MainTab:CreateSection("Movement")
+
+-- Speed Settings
+local speedEnabled = false
+local speedValue = 50 -- default boost speed
+
+-- Speed Toggle
+MainTab:CreateToggle({
+   Name = "Speed Boost",
+   CurrentValue = false,
+   Flag = "SpeedBoost",
+   Callback = function(Value)
+      speedEnabled = Value
+      local humanoid = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+      if humanoid then
+         humanoid.WalkSpeed = Value and speedValue or 16
+      end
+   end,
+})
+
+-- Speed Slider
+MainTab:CreateSlider({
+   Name = "Set Speed",
+   Range = {16, 200}, -- min and max speed
+   Increment = 1,
+   Suffix = "WalkSpeed",
+   CurrentValue = speedValue,
+   Flag = "WalkSpeedSlider",
+   Callback = function(Value)
+      speedValue = Value
+      local humanoid = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+      if humanoid and speedEnabled then
+         humanoid.WalkSpeed = speedValue
+      end
+   end,
+})
+
+local MainTab = Window:CreateTab("Main", 4483362458)
+local Section = MainTab:CreateSection("Movement")
+
+
+
+-- Create Misc Tab
+local MiscTab = Window:CreateTab("Misc", 4483362458) -- icon optional
+local MovementSection = MiscTab:CreateSection("Movement")
+
+-- WalkSpeed Slider
+MiscTab:CreateSlider({
+   Name = "WalkSpeed",
+   Range = {16, 200}, -- min and max speed
+   Increment = 1,
+   Suffix = "Speed",
+   CurrentValue = 16,
+   Flag = "WalkSpeedSlider",
+   Callback = function(Value)
+      local humanoid = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+      if humanoid then
+         humanoid.WalkSpeed = Value
+      end
+   end,
+})
+
+-- JumpPower Slider
+MiscTab:CreateSlider({
+   Name = "JumpPower",
+   Range = {50, 500}, -- min and max jump height
+   Increment = 5,
+   Suffix = "Power",
+   CurrentValue = 50,
+   Flag = "JumpPowerSlider",
+   Callback = function(Value)
+      local humanoid = game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+      if humanoid then
+         humanoid.UseJumpPower = true
+         humanoid.JumpPower = Value
+      end
+   end,
+})
+
+
+-- ======================
+-- Main Tab
+-- ======================
+local MainTab = Window:CreateTab("Main", 4483362458)
+local MainSection = MainTab:CreateSection("Movement")
+
+-- Variables
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local speedEnabled, speedValue = false, 50
+local reachValue = 5
+local autoMagEnabled, magRange = false, 15
+local autoCatchEnabled, catchRange = false, 20
+local autoDimeEnabled = false
+local isNotified = false
+
+-- Speed Toggle
+MainTab:CreateToggle({
+    Name = "Speed Boost",
+    CurrentValue = false,
+    Flag = "SpeedBoost",
+    Callback = function(Value)
+        speedEnabled = Value
+    end
+})
+
+-- Speed Slider
+MainTab:CreateSlider({
+    Name = "Set Speed",
+    Range = {16, 200},
+    Increment = 1,
+    Suffix = "WalkSpeed",
+    CurrentValue = speedValue,
+    Flag = "WalkSpeedSlider",
+    Callback = function(Value)
+        speedValue = Value
+    end
+})
+
+-- Jump Power Slider
+MainTab:CreateSlider({
+    Name = "JumpPower",
+    Range = {50, 500},
+    Increment = 5,
+    Suffix = "Power",
+    CurrentValue = 50,
+    Flag = "JumpPowerSlider",
+    Callback = function(Value)
+        local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.UseJumpPower = true
+            humanoid.JumpPower = Value
+        end
+    end
+})
+
+-- Long Arm Slider
+MainTab:CreateSlider({
+    Name = "Long Arm",
+    Range = {5, 50},
+    Increment = 1,
+    Suffix = "Studs",
+    CurrentValue = reachValue,
+    Flag = "LongArmSlider",
+    Callback = function(Value)
+        reachValue = Value
+    end
+})
+
+-- Auto Mag Toggle
+MainTab:CreateToggle({
+    Name = "Auto Mag",
+    CurrentValue = false,
+    Flag = "AutoMag",
+    Callback = function(Value)
+        autoMagEnabled = Value
+    end
+})
+
+-- Auto Catch Toggle
+MainTab:CreateToggle({
+    Name = "Auto Catch",
+    CurrentValue = false,
+    Flag = "AutoCatch",
+    Callback = function(Value)
+        autoCatchEnabled = Value
+    end
+})
+
+-- Auto Dime Toggle (template)
+MainTab:CreateToggle({
+    Name = "Auto Dime",
+    CurrentValue = false,
+    Flag = "AutoDime",
+    Callback = function(Value)
+        autoDimeEnabled = Value
+    end
+})
+
+-- Unified Loop
+RunService.Heartbeat:Connect(function()
+    local character = player.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+    local root = character.HumanoidRootPart
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+    -- Speed
+    if humanoid then
+        humanoid.WalkSpeed = speedEnabled and speedValue or 16
+    end
+
+    -- Auto Dime
+    if autoDimeEnabled then
+        -- Replace with actual possession check
+        local hasBall = character:FindFirstChild("Ball") ~= nil
+        if hasBall then
+            local nearestTeammate
+            local shortestDistance = math.huge
+            for _, p in pairs(Players:GetPlayers()) do
+                if p ~= player and p.Team == player.Team and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local distance = (p.Character.HumanoidRootPart.Position - root.Position).Magnitude
+                    if distance < shortestDistance then
+                        shortestDistance = distance
+                        nearestTeammate = p
+                    end
+                end
+            end
+            if nearestTeammate then
+                local PassRemote = ReplicatedStorage:WaitForChild("GameEvents"):WaitForChild("PassBall")
+                PassRemote:FireServer(nearestTeammate)
+            end
+        end
+    end
+
+    -- Long Arm + Auto Mag + Auto Catch
+    local nearestBall
+    local shortestDistance = math.huge
+    for _, ball in pairs(workspace:GetDescendants()) do
+        if ball.Name == "Football" and ball:IsA("BasePart") then
+            local distance = (ball.Position - root.Position).Magnitude
+            if distance < shortestDistance then
+                shortestDistance = distance
+                nearestBall = ball
+            end
+        end
+    end
+
+    if nearestBall then
+        if shortestDistance <= reachValue or (autoMagEnabled and shortestDistance <= magRange) then
+            local touchInterest = nearestBall:FindFirstChildWhichIsA("TouchTransmitter")
+            if touchInterest then
+                firetouchinterest(root, nearestBall, 0)
+                firetouchinterest(root, nearestBall, 1)
+            end
+        end
+
+        if autoMagEnabled and shortestDistance <= magRange then
+            if not isNotified then
+                Rayfield:Notify({
+                    Title = "Auto Mag",
+                    Content = "Ball is within range!",
+                    Duration = 2,
+                    Image = 4483362458
+                })
+                isNotified = true
+            end
+        else
+            isNotified = false
+        end
+
+        if autoCatchEnabled and shortestDistance <= catchRange and humanoid and humanoid.Health > 0 then
+            humanoid.Jump = true
+        end
+    end
+end)
+
+
+-- Auto Guard Toggle (Misc Tab)
+local autoGuardEnabled = false
+
+MiscTab:CreateToggle({
+    Name = "Auto Guard (Enemies Only)",
+    CurrentValue = false,
+    Flag = "AutoGuard",
+    Callback = function(Value)
+        autoGuardEnabled = Value
+    end
+})
+
+-- Auto Guard Loop
+spawn(function()
+    while true do
+        wait(0.05)
+        if autoGuardEnabled then
+            local player = game.Players.LocalPlayer
+            local character = player.Character
+            if not character or not character:FindFirstChild("HumanoidRootPart") then continue end
+
+            local nearestOpponent
+            local shortestDistance = math.huge
+
+            for _, p in pairs(game.Players:GetPlayers()) do
+                -- Only target enemies with the ball
+                if p ~= player and p.Team ~= player.Team and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local hasBall = p.Character:FindFirstChild("Ball") ~= nil
+                    if hasBall then
+                        local distance = (p.Character.HumanoidRootPart.Position - character.HumanoidRootPart.Position).Magnitude
+                        if distance < shortestDistance then
+                            shortestDistance = distance
+                            nearestOpponent = p
+                        end
+                    end
+                end
+            end
+
+            if nearestOpponent then
+                -- Move to guard the opponent
+                local root = character.HumanoidRootPart
+                root.CFrame = CFrame.new(nearestOpponent.Character.HumanoidRootPart.Position + Vector3.new(0,0,3)) -- stand 3 studs in front
+            end
+        end
+    end
+end)
+-- Create Misc Tab
+local MiscTab = Window:CreateTab("Misc", 4483362458) -- 4483362458 is the icon ID, optional
+
+-- Example Section in Misc
+local MiscSection = MiscTab:CreateSection("Misc Features")
+
+-- You can add toggles/sliders here. For example, a simple "Fly" toggle:
+local flyEnabled = false
+MiscTab:CreateToggle({
+    Name = "Fly (dont work)",
+    CurrentValue = false,
+    Flag = "FlyToggle",
+    Callback = function(Value)
+        flyEnabled = Value
+        -- Put your fly logic here
+    end
+})
+
+-- Another example: a simple Slider
+MiscTab:CreateSlider({
+    Name = "does not work",
+    Range = {0, 100},
+    Increment = 1,
+    Suffix = "%",
+    CurrentValue = 50,
+    Flag = "ExampleSlider",
+    Callback = function(Value)
+        print("Slider value:", Value)
+    end
+})
+-- Auto Fly toggle
+local autoFlyEnabled = false
+MiscTab:CreateToggle({
+    Name = "Auto Fly",
+    CurrentValue = false,
+    Flag = "AutoFly",
+    Callback = function(Value)
+        autoFlyEnabled = Value
+        spawn(function()
+            local player = game.Players.LocalPlayer
+            local character = player.Character
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            while autoFlyEnabled do
+                wait(0.05)
+                if humanoid and root then
+                    humanoid.PlatformStand = true
+                    root.Velocity = Vector3.new(0,50,0) -- adjust fly speed as needed
+                end
+            end
+            if humanoid then
+                humanoid.PlatformStand = false -- reset when turned off
+            end
+        end)
+    end
+})
+-- Auto Catch Pass (Misc Tab)
+local autoCatchPassEnabled = false
+MiscTab:CreateToggle({
+    Name = "Auto Catch Pass",
+    CurrentValue = false,
+    Flag = "AutoCatchPass",
+    Callback = function(Value)
+        autoCatchPassEnabled = Value
+        spawn(function()
+            while autoCatchPassEnabled do
+                wait(0.05)
+                local player = game.Players.LocalPlayer
+                local character = player.Character
+                if character and character:FindFirstChild("HumanoidRootPart") then
+                    local root = character.HumanoidRootPart
+                    local nearestBall
+                    local shortestDistance = math.huge
+
+                    -- Loop through balls in workspace
+                    for _, ball in pairs(workspace:GetDescendants()) do
+                        if ball.Name == "Football" and ball:IsA("BasePart") then
+                            -- Only consider balls that are airborne (not held)
+                            if not ball:FindFirstChildWhichIsA("Weld") then
+                                local distance = (ball.Position - root.Position).Magnitude
+                                if distance < shortestDistance then
+                                    shortestDistance = distance
+                                    nearestBall = ball
+                                end
+                            end
+                        end
+                    end
+
+                    -- Move character close to ball to "catch"
+                    if nearestBall then
+                        local direction = (nearestBall.Position - root.Position).unit
+                        root.Velocity = direction * 100 -- speed to reach the ball
+                    end
+                end
+            end
+        end)
+    end
+})
+-- Auto Tackle Toggle
+local autoTackleEnabled = false
+
+MiscTab:CreateToggle({
+    Name = "Auto Tackle",
+    CurrentValue = false,
+    Flag = "AutoTackle",
+    Callback = function(Value)
+        autoTackleEnabled = Value
+    end
+})
+
+-- Auto Tackle loop
+spawn(function()
+    while true do
+        wait(0.05)
+        if autoTackleEnabled then
+            local player = game.Players.LocalPlayer
+            local character = player.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local root = character.HumanoidRootPart
+                local nearestOpponent
+                local shortestDistance = math.huge
+
+                -- Find the nearest opponent who has the ball
+                for _, p in pairs(game.Players:GetPlayers()) do
+                    if p ~= player and p.Team ~= player.Team and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        -- Replace this with actual ball possession check
+                        local hasBall = p.Character:FindFirstChild("Ball") -- Placeholder
+                        if hasBall then
+                            local distance = (p.Character.HumanoidRootPart.Position - root.Position).Magnitude
+                            if distance < shortestDistance then
+                                shortestDistance = distance
+                                nearestOpponent = p
+                            end
+                        end
+                    end
+                end
+
+                -- Move to opponent and simulate tackle
+                if nearestOpponent then
+                    local targetRoot = nearestOpponent.Character.HumanoidRootPart
+                    -- Orient towards the opponent
+                    root.CFrame = CFrame.new(root.Position, targetRoot.Position)
+
+                    -- Attempt touch/tackle
+                    local touchPart = nearestOpponent.Character:FindFirstChildWhichIsA("BasePart")
+                    if touchPart then
+                        firetouchinterest(root, touchPart, 0)
+                        firetouchinterest(root, touchPart, 1)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- Height Adjustment Slider
+local heightValue = 5 -- default height offset
+
+MiscTab:CreateSlider({
+    Name = "Height Adjustment",
+    Range = {2, 20}, -- min and max height
+    Increment = 1,
+    Suffix = "Studs",
+    CurrentValue = heightValue,
+    Flag = "HeightAdjustment",
+    Callback = function(Value)
+        heightValue = Value
+        local player = game.Players.LocalPlayer
+        local character = player.Character
+        if character and character:FindFirstChildOfClass("Humanoid") then
+            -- Adjust the humanoid HipHeight
+            local humanoid = character:FindFirstChildOfClass("Humanoid")
+            humanoid.HipHeight = heightValue
+        end
+    end
+})
+
+-- Auto Receive QB Pass Toggle (Misc Tab)
+local autoReceiveQBEnabled = false
+
+MiscTab:CreateToggle({
+    Name = "Auto Receive QB Pass",
+    CurrentValue = false,
+    Flag = "AutoReceiveQB",
+    Callback = function(Value)
+        autoReceiveQBEnabled = Value
+    end
+})
+
+-- Auto Receive QB Loop
+spawn(function()
+    while true do
+        wait(0.05)
+        if autoReceiveQBEnabled then
+            local character = player.Character
+            if character and character:FindFirstChild("HumanoidRootPart") then
+                local root = character.HumanoidRootPart
+                local nearestBall
+                local shortestDistance = math.huge
+
+                -- Loop through all balls in workspace
+                for _, ball in pairs(workspace:GetDescendants()) do
+                    if ball.Name == "Football" and ball:IsA("BasePart") then
+                        -- Only consider airborne balls (not held)
+                        if not ball:FindFirstChildWhichIsA("Weld") then
+                            local distance = (ball.Position - root.Position).Magnitude
+                            if distance < shortestDistance then
+                                shortestDistance = distance
+                                nearestBall = ball
+                            end
+                        end
+                    end
+                end
+
+                -- Move character to intercept the ball
+                if nearestBall then
+                    local direction = (nearestBall.Position - root.Position).unit
+                    root.Velocity = direction * 100 -- adjust speed to reach the ball
+                end
+            end
+        end
+    end
+end)
+
+-- Auto QB Pass (Auto Dime) Toggle
+local autoQBPassEnabled = false
+
+MainTab:CreateToggle({
+    Name = "Auto QB Pass",
+    CurrentValue = false,
+    Flag = "AutoQBPass",
+    Callback = function(Value)
+        autoQBPassEnabled = Value
+    end
+})
+
+-- Auto QB Pass Loop
+spawn(function()
+    while true do
+        wait(0.1)
+        if autoQBPassEnabled then
+            local character = player.Character
+            if character then
+                local hasBall = character:FindFirstChild("Ball") ~= nil
+                local isQB = true -- 🔹 Replace this with actual QB check if needed
+                if hasBall and isQB then
+                    -- Find nearest teammate
+                    local nearestTeammate
+                    local shortestDistance = math.huge
+                    for _, p in pairs(game.Players:GetPlayers()) do
+                        if p ~= player and p.Team == player.Team and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                            local distance = (p.Character.HumanoidRootPart.Position - character.HumanoidRootPart.Position).Magnitude
+                            if distance < shortestDistance then
+                                shortestDistance = distance
+                                nearestTeammate = p
+                            end
+                        end
+                    end
+
+                    -- Throw the dime
+                    if nearestTeammate then
+                        local PassRemote = ReplicatedStorage:WaitForChild("GameEvents"):WaitForChild("PassBall")
+                        PassRemote:FireServer(nearestTeammate)
+                    end
+                end
+            end
+        end
+    end
+end)
